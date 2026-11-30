@@ -7,6 +7,7 @@
   "cursorpyright.analysis.inlayHints.callArgumentNames": true,
   "cursorpyright.analysis.inlayHints.functionReturnTypes": true,
   "cursorpyright.analysis.inlayHints.variableTypes": true,
+  "cursor.general.disableHttp2": true,
   // --- GitHub Copilot ---
   "github.copilot.enable": {
     "*": false

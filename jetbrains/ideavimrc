@@ -10,6 +10,10 @@ set smartcase
 set clipboard+=unnamed
 set relativenumber
 set number
+" 关闭编辑器外的按键拦截(IdeaVim 2.4x 新增,默认开启):开启时焦点不在编辑器
+" (如 Running Devices 里的模拟器)也会抢走自定义映射的起始键(q/t/g/z/<BS> 等)
+" 转发给当前编辑器,导致模拟器里无法输入、触发 NewScratchFile 等
+set noideaoutsideeditor
 
 " 输入法切换由 IdeaVimExtension 插件接管(plugins.txt 中列出),无需 vimrc 配置
 
