@@ -88,7 +88,6 @@
   </action>
   <action id="HideActiveWindow">
     <keyboard-shortcut first-keystroke="alt q" />
-    <keyboard-shortcut first-keystroke="q" />
   </action>
   <action id="HideAllWindows">
     <keyboard-shortcut first-keystroke="meta e" />
