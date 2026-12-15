@@ -8,8 +8,8 @@ local PackageName = "Trash"
 
 local get_targets = ya.sync(function()
 	local urls = {}
-	for _, u in pairs(cx.active.selected) do
-		urls[#urls + 1] = tostring(u)
+	for _, file in pairs(cx.active.selected) do
+		urls[#urls + 1] = tostring(file.url)
 	end
 	if #urls == 0 then
 		local h = cx.active.current.hovered

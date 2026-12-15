@@ -4,7 +4,8 @@ local M = {}
 local in_select = true
 
 function M:entry()
-	if not cx.active.mode.is_visual then
+	-- is_visual 已弃用(#4101),可视模式即"非 normal"
+	if cx.active.mode.is_normal then
 		ya.emit("visual_mode", {})
 		in_select = true
 	elseif in_select then
