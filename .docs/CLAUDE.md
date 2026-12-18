@@ -36,6 +36,10 @@
 │   ├── skills/         # 自定义 skills
 │   └── on-demand/      # 非常驻规则目录，命中触发条件时按需加载
 │       └── speckit.md  # /speckit.* 命令专属规则
+├── pi/                 # Pi 模型与代理配置
+│   ├── .config.sh      # 逐文件链接模型配置和全局设置，保留其他运行时数据
+│   ├── models.json     # Magpie 代理和模型，凭据从环境变量读取
+│   └── settings.json      # Pi 全局设置（lastChangelogVersion 等）
 ├── .docs/              # 维护文档（README.md / CLAUDE.md / USER.md 真实文件、install SOP、tmux 延迟评估记录等）
 ├── karabiner/          # Karabiner-Elements 键位改造（Vim Everywhere 组件）
 │   ├── .config.sh      # 链接整目录到 ~/.config/karabiner
@@ -75,6 +79,7 @@
 - claude 特殊处理：不链接整目录，逐文件将受管条目（`CLAUDE.md`、`settings.json`、`commands/`、`skills/`、`on-demand/`）链接到 `~/.claude`，运行时数据（历史记录、缓存等）保留在 `~/.claude` 真实目录中，不进入仓库。**plugin 跨机同步**：`settings.json` 的 `extraKnownMarketplaces`（插件源）+ `enabledPlugins`（启用清单）是 plugin 配置的单一真相源，`.config.sh` 末尾 `sync_claude_plugins` 在装机时用 `claude plugin marketplace add` / `claude plugin install --scope user` 据此重建（`value=false` 的装后 `disable`）；`installed_plugins.json` 与 `plugins/cache/` 是本机运行时状态（含绝对 installPath、版本、commit SHA），**不入库**、由 CLI 自动生成。同步依赖 `jq`（Brewfile 已含）解析、依赖 `claude` CLI（公司内部包 `@futupb/ft-claude-code`，install.sh 不安装它）——二者缺一则跳过同步、不中断安装；仅重建 settings.json 里**声明了的** marketplace（github 仓库或 git URL）与插件，手动装但 settings.json 未声明的不会被同步。**symlink 会被反复冲断**：Claude Code 写任何设置（`/plugin install`、enable/disable、切模型）走"写临时文件 + rename"原子替换，会把 `~/.claude/settings.json` 从 symlink 打回普通文件，运行时状态滞留 live 不回流仓库；需手动 `cp ~/.claude/settings.json claude/settings.json && ln -sfn "$PWD/claude/settings.json" ~/.claude/settings.json`（顺序不能反，否则丢运行时状态）或重跑 `.config.sh` 重建。这是 settings.json 混了"配置"与"运行时状态"的固有矛盾，同 hooks 写穿一样按"工具是编辑器、dotfiles 是版本控制"心态接受
 - lazygit 特殊处理：`zsh/env.zsh` 导出 `XDG_CONFIG_HOME=~/.config`，使 macOS 上的 lazygit 也读取 `~/.config/lazygit`，与 Linux 路径统一
 - git 特殊处理：不走 symlink。用户 `~/.gitconfig` 只保留私有内容（`[user]`、`[commit] template`、`[url] insteadOf`、`[core] hooksPath` 等）不入库，仓库用 `git/common.gitconfig` 集中维护公共片段（含 delta、excludesfile 等所有通用配置），由 `.config.sh` 幂等地 `git config --global --add include.path` 接入
+- pi 特殊处理：仅链接 `models.json` 到 `~/.pi/agent/`（可用 `PI_CODING_AGENT_DIR` 覆盖），不接管凭据、会话和安装目录。`magpie` 走 `openai-completions` 协议，`authHeader: true` 发送 `Authorization: Bearer`；密钥通过 `$LLM_AUTH_TOKEN` 环境变量插值（由 `zsh/local.zsh` 导出），不入库。缺少该变量时 Pi 会隐藏整组模型。
 - jetbrains 特殊处理：JetBrains 系 IDE 配置目录版本化（`AndroidStudio<ver>/`、`IntelliJIdea<ver>/` ...），`.config.sh` 用前缀白名单 glob 匹配 `~/Library/Application Support/{Google,JetBrains}/<Product><ver>/`（Linux 对应 `~/.config/{Google,JetBrains}/`），只把 `keymaps/Custom.xml` 链接进去；**不管 `options/keymap.xml`**——IDE 会回写该文件,symlink 会被穿透污染仓库,改成首次启动后到 Settings > Keymap 手动切到 Custom。`Custom.xml` 用 `parent="VSCode OSX"`,只写 diff,依赖用户先在 Marketplace 装 VSCode Keymap 插件;JetBrains 没有稳定的插件 CLI,`plugins.txt` 仅作清单提示。**Settings Sync / Settings Repository 启用时云端会回写覆盖 keymaps/,需在 IDE 内禁用同步或把 keymap 排除在同步范围外**。**IDE 改动 keymap 后会重写 `Custom.xml`(action 按字母排序、注释丢失、空 action 节点保留)**,这是 by design,git diff 时按"IDE 是编辑器,dotfiles 是版本控制"心态接受。IdeaVim 配置 `ideavimrc` 同目录维护(共用此分类),`.config.sh` 在 IDE 检测之前先做 `~/.ideavimrc` 根级 symlink(IdeaVim 不走 XDG),即使没装 IDE 也链接,避免后装 IDE 时漏配。**`ideavimrc` 里 sethandler 路由策略**:`ctrl+h/l/b/f/m` 全模式给 IDE(避开 vim 默认语义);`ctrl+j/k` 全模式给 vim,insert 模式 `imap <C-j> <Down>` / `imap <C-k> <Up>` 翻译成方向键——补全弹窗(lookup)用 swing 内部 InputMap 只认硬编码方向键,普通 keymap action 进不去,翻译成方向键才能选 next/prev item;`Tab`/`S-Tab` 在 insert 给 IDE(配合 keymap 把 `EditorLookupSelectionDown/Up` 绑到 tab/shift+tab 实现补全切换),normal/visual 留给 vim(`<C-i>` == `<Tab>` 的 jumplist Forward 不受影响);`Space` 全模式给 vim,否则 IDE keymap 里 `space w`/`space l` 之类的 chord 会拦下空格输入
 
 ## .config.sh 规范

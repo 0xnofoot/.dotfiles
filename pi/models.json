@@ -1,0 +1,17 @@
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "magpie": {
+      "baseUrl": "http://llm.nofoot.xyz/v1",
+      "api": "openai-completions",
+      "apiKey": "$LLM_NOFOOT_AUTH_TOKEN",
+      "authHeader": true,
+      "models": [
+        { "id": "group/fusion", "input": ["text", "image"] },
+        { "id": "group/fusion-lite", "input": ["text", "image"] },
+        { "id": "group/fusion-pro", "input": ["text", "image"] },
+        { "id": "group/fusion-ultra", "input": ["text", "image"] }
+      ]
+    }
+  }
+}

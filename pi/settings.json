@@ -1,0 +1,7 @@
+{
+  "lastChangelogVersion": "1.10.0",
+  "defaultProvider": "magpie",
+  "defaultModel": "group/fusion",
+  "doubleEscapeAction": "tree",
+  "enabledModels": ["magpie/**"]
+}

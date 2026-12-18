@@ -20,6 +20,7 @@ macOS / Linux 跨平台 dotfiles，统一 Gruvbox Dark 主题，Vi 键位贯穿�
 | [jless](https://jless.io/) | JSON 交互浏览器 |
 | VS Code / Cursor | 编辑器配置（settings / keybindings / 扩展清单） |
 | [Claude Code](https://claude.com/claude-code) | Anthropic CLI 配置 |
+| [Pi](https://github.com/earendil-works/pi) | AI 编码 Agent，通过 Magpie 代理接入 |
 | [Karabiner-Elements](https://karabiner-elements.pqrs.org/) | 键位改造 + 输入法切换（macOS 限定） |
 
 ## 安装
