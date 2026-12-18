@@ -1,5 +1,18 @@
 {
   "$schema": "https://pi.dev/schemas/keybindings.schema.json",
-  "tui.input.newLine": ["alt+enter", "shift+enter", "ctrl+j"],
-  "app.message.followUp": "ctrl+q"
+  "tui.input.newLine": "enter",
+  "tui.input.submit": ["ctrl+enter", "shift+enter"],
+  "app.message.followUp": "ctrl+q",
+  "tui.editor.cursorLeft": ["left", "ctrl+b", "ctrl+shift+h"],
+  "tui.editor.cursorDown": ["down", "ctrl+shift+j"],
+  "tui.editor.cursorUp": ["up", "ctrl+shift+k"],
+  "tui.editor.cursorRight": ["right", "ctrl+f", "ctrl+shift+l"],
+  "tui.select.down": ["down", "ctrl+shift+j"],
+  "tui.select.up": ["up", "ctrl+shift+k"],
+  "tui.select.pageDown": ["pageDown", "ctrl+alt+j"],
+  "tui.select.pageUp": ["pageUp", "ctrl+alt+k"],
+  "tui.altScreen.pageDown": ["pageDown", "ctrl+alt+j"],
+  "tui.altScreen.pageUp": ["pageUp", "ctrl+alt+k"],
+  "tui.altScreen.previousPrompt": ["ctrl+shift+up", "ctrl+up", "ctrl+alt+h"],
+  "tui.altScreen.nextPrompt": ["ctrl+shift+down", "ctrl+down", "ctrl+alt+l"]
 }

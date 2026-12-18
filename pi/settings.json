@@ -1,7 +1,14 @@
 {
   "lastChangelogVersion": "1.10.0",
+  "doubleEscapeAction": "tree",
   "defaultProvider": "magpie",
   "defaultModel": "group/fusion",
-  "doubleEscapeAction": "tree",
-  "enabledModels": ["magpie/**"]
+  "enabledModels": [
+    "magpie/**"
+  ],
+  "hideThinkingBlock": true,
+  "showHardwareCursor": true,
+  "packages": [
+    "npm:@0xkahi/pi-vim-keys@2.1.2"
+  ]
 }

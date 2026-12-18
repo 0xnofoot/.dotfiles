@@ -1,0 +1,12 @@
+{
+  "normalModeRemap": {
+    "type": "single",
+    "key": "escape"
+  },
+  "keybinds": {
+    "<leader>t": "app.session.tree",
+    "<leader>e": "app.editor.external",
+    "<leader>x": "app.interrupt",
+    "<leader>z": "pi.vimKeys.altScreenMode"
+  }
+}
