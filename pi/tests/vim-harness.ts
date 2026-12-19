@@ -7,6 +7,7 @@ import { enhanceVimEditor } from "./vim-enhance.ts";
 let treeCalls = 0;
 let exits = 0;
 let interrupts = 0;
+let dequeues = 0;
 Object.defineProperty(Editor.prototype, "modeLabel", {
   configurable: true,
   get(this: any) {
@@ -33,6 +34,12 @@ function fresh(): Editor {
       "app.session.tree",
       () => {
         treeCalls++;
+      },
+    ],
+    [
+      "app.message.dequeue",
+      () => {
+        dequeues++;
       },
     ],
   ]);
@@ -397,6 +404,33 @@ t("ctrl+c cancels pending operator", (ed) => {
   type(ed, ["l"]);
   eq(text(ed), "abc", "pending d must be cancelled, l must not delete");
 });
+
+// ---- ctrl+e: 撤回排队消息 (app.message.dequeue) ----
+t("ctrl+e in NORMAL fires dequeue (package alone would drop it)", (ed) => {
+  dequeues = 0;
+  type(ed, ["i", "draft", "<Esc>"]);
+  type(ed, ["\x05"]);
+  eq(dequeues, 1, "NORMAL ctrl+e must reach app.message.dequeue");
+  eq(text(ed), "draft", "dequeue must not touch the draft");
+});
+t("ctrl+e in VISUAL fires dequeue", (ed) => {
+  dequeues = 0;
+  type(ed, ["i", "abc", "<Esc>", "v"]);
+  eq(modeTok(ed), "VISUAL");
+  type(ed, ["\x05"]);
+  eq(dequeues, 1);
+});
+t(
+  "ctrl+e keeps other chords intact (no accidental dequeue on 'e' motion)",
+  (ed) => {
+    dequeues = 0;
+    type(ed, ["i", "aaa bbb ccc", "<Esc>", "0"]);
+    const before = text(ed);
+    type(ed, ["e", "e"]);
+    eq(dequeues, 0, "plain e motion must not fire dequeue");
+    eq(text(ed), before);
+  },
+);
 tA(
   "ctrl+c hint auto-clears after 500ms window (no second press)",
   async (ed) => {

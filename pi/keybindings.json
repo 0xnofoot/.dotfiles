@@ -3,6 +3,8 @@
   "tui.input.newLine": "enter",
   "tui.input.submit": ["shift+enter"],
   "app.message.followUp": "alt+enter",
+  "app.message.dequeue": ["ctrl+e", "alt+up"],
+  "tui.editor.cursorLineEnd": ["end"],
   "tui.editor.cursorLeft": ["left", "ctrl+b", "ctrl+shift+h"],
   "tui.editor.cursorDown": ["down", "ctrl+shift+j"],
   "tui.editor.cursorUp": ["up", "ctrl+shift+k"],

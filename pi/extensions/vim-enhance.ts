@@ -670,6 +670,13 @@ export function enhanceVimEditor(editor: object, tui: TuiLike): void {
       if (mode === "INSERT" && autopair(data)) return;
       return handle(data);
     }
+    // ctrl+e = app.message.dequeue（把排队中的消息退回输入框，不中断生成）。包只在
+    // INSERT 回落未处理的键，NORMAL/VISUAL 下会像 ctrl+c 一样掉进黑洞，这几个模式里
+    // 直接调动作；ALT-S 是滚动模式，不拦。
+    if (mode !== "ALT-S" && matchesKey(data, "ctrl+e")) {
+      const dequeue = actions.get("app.message.dequeue");
+      if (typeof dequeue === "function") return dequeue();
+    }
 
     // operator pending：可打印键继续组 chord，其余键取消 chord 后照常处理。
     if (opPending) {

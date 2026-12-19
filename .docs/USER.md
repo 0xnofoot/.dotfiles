@@ -288,6 +288,7 @@ Pi 使用 vim 键位（`@0xkahi/pi-vim-keys` + 本仓库的 `vim-enhance` 叠加
 | `enter` | 换行 |
 | `shift+enter` | 提交。流式中提交会**插入**到当前任务（steer），模型可能因此忘掉原任务 |
 | `alt+enter` | 提交为 **follow-up**：等 agent 做完手头的事再处理，不打断原任务 |
+| `ctrl+e` | 撤回**还在排队**的消息（steering / follow-up）：整体退回输入框继续编辑，不中断当前生成（备援 `alt+up`）。已被回复的那条不在队列里，要用 Session Tree 回退（见 4.3）；行尾跳转改用 `end` |
 | `上` / `下` | 翻历次输入（输入框为空、或光标在行首时）；多行草稿里则是移动光标。INSERT 和 NORMAL 下都能用；历史只存内存，重启 pi 就没了 |
 | `escape` | 回 NORMAL / 取消 pending 操作；NORMAL 下再按一次打开 Session Tree |
 | `ctrl+c` | **停止当前会话**（中断生成/取消正在跑的 bash；排队中的消息会退回输入框，输入框内容不会被清）。500ms 内**再按一次 = 退出 pi**（首次会在输入框边框提示） |
@@ -312,6 +313,10 @@ Pi 使用 vim 键位（`@0xkahi/pi-vim-keys` + 本仓库的 `vim-enhance` 叠加
 | `space w` | 打开 Session Tree（NORMAL 下双击 `escape` 也可以） |
 | `ctrl+j` / `ctrl+k` | 下移 / 上移一项（到头循环） |
 | `ctrl+shift+j` / `ctrl+shift+k` | 翻页 |
+| `ctrl+u` | 树内只看 user 消息（撤回自己发过的输入时很好用） |
+| `ctrl+x` | 复制选中条目的文本到剪贴板 |
+
+**撤回"已经发出去、还没回复 / 已经回完"的那条输入**：树里选中那条 user 消息 → 回车 → 选 `No summary`。pi 会把 leaf 移到它的父节点（该条从上下文摘除，`/status` 占用随之下降），并把**原文自动回填输入框**，改完直接重发。
 
 ### 4.4 上下文与自动压缩
 
