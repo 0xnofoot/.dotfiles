@@ -276,3 +276,50 @@ bind -n M-Backspace switch-client -l
 - 压缩时输入归档名，扩展名决定格式（`.zip` / `.7z` / `.tar.gz` / `.tar.xz` 等，共 10 种）
 - 依赖：zip（macOS 自带，Linux 由 Brewfile 装）、7z（p7zip，Brewfile 已含）、tar/gzip/xz（系统自带）；rar 等冷门格式按需另装
 - 解压用 yazi 内置（归档文件按 `o` 或回车触发 `extract`）
+
+## 4. Pi 使用指南
+
+Pi 使用 vim 键位（`@0xkahi/pi-vim-keys` + 本仓库的 `vim-enhance` 叠加层），leader 键为 `space`。
+
+### 4.1 输入与提交
+
+| 键 | 作用 |
+|------|------|
+| `enter` | 换行 |
+| `shift+enter` | 提交。流式中提交会**插入**到当前任务（steer），模型可能因此忘掉原任务 |
+| `alt+enter` | 提交为 **follow-up**：等 agent 做完手头的事再处理，不打断原任务 |
+| `escape` | 回 NORMAL / 取消 pending 操作；NORMAL 下再按一次打开 Session Tree |
+| `ctrl+c` ×2 | 连按两次退出（首次会在输入框边框提示） |
+
+### 4.2 翻看输出（fullscreen 模式，默认即是）
+
+| 键 | 作用 |
+|------|------|
+| `ctrl+j` / `ctrl+k` | 任意模式下（含 INSERT）下翻 / 上翻半页 |
+| `ctrl+d` / `ctrl+u` | NORMAL 下下翻 / 上翻半页 |
+| `space z` | 进入 ALT-S 滚动模式（底边框显示 `ALT-S`） |
+| `j` / `k` | ALT-S：逐行下 / 上 |
+| `shift+j` / `shift+k`、`ctrl+d` / `ctrl+u` | ALT-S：半页下 / 上 |
+| `gg` / `G` | ALT-S：跳到顶 / 底 |
+| `space /` | ALT-S：搜索转录 |
+| `i` / `escape` | ALT-S：退出滚动模式 |
+
+### 4.3 Session Tree 与选择器
+
+| 键 | 作用 |
+|------|------|
+| `space w` | 打开 Session Tree（NORMAL 下双击 `escape` 也可以） |
+| `ctrl+j` / `ctrl+k` | 下移 / 上移一项（到头循环） |
+| `ctrl+shift+j` / `ctrl+shift+k` | 翻页 |
+
+### 4.4 上下文与自动压缩
+
+- 四个 magpie 模型按 500k 上下文配置，**达到 400k 自动压缩**（保留最近 20k 不摘要）；`/compact` 手动压缩，`/status` 查看当前占用。
+- 触发点 = `contextWindow − reserveTokens`。若模型实际支持的窗口不是 500k，同时改 `pi/models.json` 的 `contextWindow` 和 `pi/settings.json` 里对应模型的 `reserveTokens`。
+
+### 4.5 中途插话
+
+Pi 默认会把流式中插入的消息当成新任务，容易丢掉原任务。两种避免方式：
+
+- 用 `alt+enter` 排队（见 4.1），原任务跑完再处理新消息；
+- 或直接插话，但写明"做完这个继续原来的"。全局规则 `pi/AGENTS.md` 已要求模型把插话视为**追加**而非替换。

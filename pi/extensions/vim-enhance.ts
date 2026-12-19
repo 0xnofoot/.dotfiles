@@ -610,6 +610,18 @@ export function enhanceVimEditor(editor: object, tui: TuiLike): void {
     return true;
   };
 
+  // Half-page scroll of the transcript, sized like tmux copy-mode. Returns
+  // false when the TUI is not alt-screen, so the caller must not swallow keys
+  // that pi still needs to handle (ctrl+j = newline in regular TUI mode).
+  const scrollHalf = (down: boolean): boolean => {
+    if (!(tui instanceof TuiAltScreen)) return false;
+    tui.scrollBy(
+      (down ? 1 : -1) * Math.max(1, Math.floor((tui.terminal.rows - 4) / 2)),
+    );
+    tui.requestRender();
+    return true;
+  };
+
   vim.handleInput = (data) => {
     const mode = String(vim.modeLabel).trim().split(/\s/)[0];
     const shape = encodeCursor(mode);
@@ -629,6 +641,17 @@ export function enhanceVimEditor(editor: object, tui: TuiLike): void {
       }
       const tree = actions.get("app.session.tree");
       if (typeof tree === "function") return tree();
+    }
+    // ctrl+j/k scroll the transcript in EVERY mode, INSERT included. Hoisted
+    // above the modal split because INSERT returns early below. ctrl+d/u stay
+    // modal-only so pi's INSERT editing (delete-to-line-start, delete-char)
+    // keeps working. `data !== "\n"` guards legacy terminals where ctrl+j and
+    // Enter are both 0x0a.
+    if (
+      (data !== "\n" && matchesKey(data, "ctrl+j")) ||
+      matchesKey(data, "ctrl+k")
+    ) {
+      if (scrollHalf(matchesKey(data, "ctrl+j"))) return;
     }
     const modal = /^(NORMAL|VISUAL|V-LINE|ALT-S)$/.test(mode);
     if (!modal) {
@@ -665,20 +688,15 @@ export function enhanceVimEditor(editor: object, tui: TuiLike): void {
     // tmux can deliver Shift+letter as CSI-u rather than an ASCII uppercase letter.
     const shifted = /^shift\+([a-z])$/.exec(parseKey(data) ?? "");
     const key = shifted ? shifted[1].toUpperCase() : data;
-    // Ctrl+d/u/j/k: half-page scroll, mirroring tmux copy-mode.
-    const scrolling =
-      tui instanceof TuiAltScreen &&
-      (matchesKey(data, "ctrl+d") ||
-        matchesKey(data, "ctrl+u") ||
-        (data !== "\n" && matchesKey(data, "ctrl+j")) ||
-        matchesKey(data, "ctrl+k"));
-    if (scrolling) {
-      const down = matchesKey(data, "ctrl+d") || matchesKey(data, "ctrl+j");
-      tui.scrollBy(
-        (down ? 1 : -1) * Math.max(1, Math.floor((tui.terminal.rows - 4) / 2)),
-      );
-      tui.requestRender();
-      return;
+    // Remaining half-page keys: ctrl+d/u in any modal mode, plus shift+j/k
+    // inside ALT-S (the dedicated scroll mode).
+    const altScreenScroll = mode === "ALT-S" && (key === "J" || key === "K");
+    if (
+      matchesKey(data, "ctrl+d") ||
+      matchesKey(data, "ctrl+u") ||
+      altScreenScroll
+    ) {
+      if (scrollHalf(matchesKey(data, "ctrl+d") || key === "J")) return;
     }
     if (mode === "NORMAL" || mode === "VISUAL" || mode === "V-LINE") {
       if (

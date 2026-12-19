@@ -8,6 +8,15 @@
   ],
   "hideThinkingBlock": true,
   "showHardwareCursor": true,
+  "compaction": {
+    "keepRecentTokens": 20000,
+    "modelOverrides": {
+      "magpie/group/fusion": { "reserveTokens": 100000 },
+      "magpie/group/fusion-lite": { "reserveTokens": 100000 },
+      "magpie/group/fusion-pro": { "reserveTokens": 100000 },
+      "magpie/group/fusion-ultra": { "reserveTokens": 100000 }
+    }
+  },
   "packages": [
     "npm:@0xkahi/pi-vim-keys@2.1.2"
   ]
