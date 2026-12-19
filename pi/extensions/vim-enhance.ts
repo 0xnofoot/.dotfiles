@@ -66,6 +66,8 @@ type VimEditor = {
   handleInput(data: string): void;
   getCursor(): Pos;
   getLines(): string[];
+  // pi Editor 的私有方法；NORMAL 下方向键翻历史要用，调用前做存在性守卫。
+  navigateHistory?: (direction: number) => void;
 };
 
 const cmp = (a: Pos, b: Pos): number => a.line - b.line || a.col - b.col;
@@ -697,6 +699,20 @@ export function enhanceVimEditor(editor: object, tui: TuiLike): void {
       altScreenScroll
     ) {
       if (scrollHalf(matchesKey(data, "ctrl+d") || key === "J")) return;
+    }
+    // NORMAL 下包把 ↑/↓ 当成 k/j 动作自己消费（vim-modal-editor 只在 INSERT 才把
+    // 未处理的键回落给 pi），单行输入里等于废键。pi 原生语义是“翻输入历史”，这里
+    // 在输入为单行时把方向键改走历史（草稿会被 pi 暂存，↓ 翻回最新时恢复）；
+    // 多行草稿仍交给包移动光标。navigateHistory 是 pi 私有方法，缺失时不拦截。
+    if (
+      mode === "NORMAL" &&
+      (matchesKey(data, "up") || matchesKey(data, "down")) &&
+      lines().length <= 1 &&
+      typeof vim.navigateHistory === "function"
+    ) {
+      vim.navigateHistory(matchesKey(data, "up") ? -1 : 1);
+      render();
+      return;
     }
     if (mode === "NORMAL" || mode === "VISUAL" || mode === "V-LINE") {
       if (

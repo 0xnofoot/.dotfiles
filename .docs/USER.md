@@ -288,6 +288,7 @@ Pi 使用 vim 键位（`@0xkahi/pi-vim-keys` + 本仓库的 `vim-enhance` 叠加
 | `enter` | 换行 |
 | `shift+enter` | 提交。流式中提交会**插入**到当前任务（steer），模型可能因此忘掉原任务 |
 | `alt+enter` | 提交为 **follow-up**：等 agent 做完手头的事再处理，不打断原任务 |
+| `上` / `下` | 翻历次输入（输入框为空、或光标在行首时）；多行草稿里则是移动光标。INSERT 和 NORMAL 下都能用；历史只存内存，重启 pi 就没了 |
 | `escape` | 回 NORMAL / 取消 pending 操作；NORMAL 下再按一次打开 Session Tree |
 | `ctrl+c` ×2 | 连按两次退出（首次会在输入框边框提示） |
 
