@@ -25,8 +25,6 @@ function fresh(): Editor {
   ed.focused = true;
   ed.actionHandlers = new Map<string, unknown>([["app.session.tree", () => { treeCalls++ }]]);
   ed.onCtrlD = () => { exits++; };
-  const status = new Map<string, string | undefined>();
-  ed.__status = status;
   const config = new ConfigLoader();
   const engine = new VimEngine({
     editor: ed,
@@ -46,7 +44,7 @@ function fresh(): Editor {
   ed.__engine = engine;
   ed.engine = engine;
   ed.handleInput = (d: string) => engine.handleInput(d);
-  enhanceVimEditor(ed, tui, { setStatus: (k: string, v: string | undefined) => { status.set(k, v); } });
+  enhanceVimEditor(ed, tui);
   return ed;
 }
 
@@ -75,7 +73,11 @@ function tA(name: string, fn: (ed: any) => Promise<void>) {
     ),
   );
 }
-const HINT = "vim-enhance.exit-hint";
+const HINT = "Ctrl+C again to exit";
+const hintOn = (ed: any): boolean => String(ed.modeLabel).includes(HINT);
+// 底层模式（取标签首词）：提示开启时标签会变为 "NORMAL Ctrl+C again to exit"，
+// 用这个断言真实 vim 模式，不受提示后缀影响。
+const modeTok = (ed: any): string => String(ed.modeLabel).trim().split(/\s/)[0];
 function t(name: string, fn: (ed: any) => void) {
   const ed = fresh();
   try {
@@ -295,17 +297,17 @@ t("ctrl+c in NORMAL: first press keeps text, second within window exits", (ed) =
   type(ed, ["\x03"]);
   eq(text(ed), "keep me", "first ctrl+c must not clear editor");
   eq(exits, 0, "single ctrl+c must not exit");
-  eq(ed.__status.get(HINT), "Press Ctrl+C again to exit", "first press sets hint");
+  eq(hintOn(ed), true, "first press shows hint in mode label");
   type(ed, ["\x03"]);
   eq(exits, 1, "double ctrl+c must exit");
-  eq(ed.__status.get(HINT), undefined, "second press clears hint");
+  eq(hintOn(ed), false, "second press clears hint");
 });
 t("ctrl+c in INSERT: same arm/exit, no clear", (ed) => {
   exits = 0;
   type(ed, ["i", "draft"]);
   type(ed, ["\x03"]);
   eq(text(ed), "draft");
-  eq(mode(ed), "INSERT");
+  eq(modeTok(ed), "INSERT");
   eq(exits, 0);
   type(ed, ["\x03"]);
   eq(exits, 1);
@@ -314,7 +316,7 @@ t("ctrl+c cancels pending operator", (ed) => {
   exits = 0;
   type(ed, ["i", "abc", "<Esc>", "d"]);
   type(ed, ["\x03"]);
-  eq(mode(ed), "NORMAL");
+  eq(modeTok(ed), "NORMAL");
   type(ed, ["l"]);
   eq(text(ed), "abc", "pending d must be cancelled, l must not delete");
 });
@@ -322,14 +324,14 @@ tA("ctrl+c hint auto-clears after 500ms window (no second press)", async (ed) =>
   exits = 0;
   type(ed, ["i", "keep", "<Esc>"]);
   type(ed, ["\x03"]);
-  eq(ed.__status.get(HINT), "Press Ctrl+C again to exit", "hint shown after first press");
+  eq(hintOn(ed), true, "hint shown after first press");
   await new Promise((r) => setTimeout(r, 650));
-  eq(ed.__status.get(HINT), undefined, "hint must auto-clear after window");
+  eq(hintOn(ed), false, "hint must auto-clear after window");
   eq(exits, 0, "must not exit without second press");
   // window expired → next press re-arms, does NOT exit
   type(ed, ["\x03"]);
   eq(exits, 0, "press after expiry re-arms, not exit");
-  eq(ed.__status.get(HINT), "Press Ctrl+C again to exit");
+  eq(hintOn(ed), true);
 });
 
 // ---- existing behaviour regression ----

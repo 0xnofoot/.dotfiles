@@ -68,12 +68,6 @@ type VimEditor = {
   getLines(): string[];
 };
 
-type EnhanceOptions = {
-  // 用 footer status（可被 undefined 清除）而非 notify：notify(info) 会往聊天
-  // 记录追加一行永久 dim 文本，提示不会消失。
-  setStatus?: (key: string, text: string | undefined) => void;
-};
-
 const cmp = (a: Pos, b: Pos): number => a.line - b.line || a.col - b.col;
 const clamp = (v: number, min: number, max: number): number =>
   Math.max(min, Math.min(max, v));
@@ -350,11 +344,7 @@ type TuiLike = {
   terminal: { write(data: string): void };
 };
 
-export function enhanceVimEditor(
-  editor: object,
-  tui: TuiLike,
-  options: EnhanceOptions = {},
-): void {
+export function enhanceVimEditor(editor: object, tui: TuiLike): void {
   const vim = editor as unknown as VimEditor;
   const internal = editor as unknown as Internals;
   const actions = vim.actionHandlers;
@@ -395,13 +385,12 @@ export function enhanceVimEditor(
   // 这里改为任意模式统一处理：第一次只记时并提示（不清空），500ms 内第二次退出。
   let ctrlCArmedAt = 0;
   let ctrlCTimer: ReturnType<typeof setTimeout> | undefined;
-  const EXIT_HINT_KEY = "vim-enhance.exit-hint";
+  // 退出提示直接拼到编辑器下边框的 modeLabel 上（固定高度，不会顶动视图）。
+  let exitHintOn = false;
   const clearExitHint = (): void => {
     clearTimeout(ctrlCTimer);
     ctrlCTimer = undefined;
-    try {
-      options.setStatus?.(EXIT_HINT_KEY, undefined);
-    } catch {}
+    exitHintOn = false;
   };
   const onCtrlC = (): void => {
     const now = Date.now();
@@ -417,9 +406,9 @@ export function enhanceVimEditor(
       return;
     }
     ctrlCArmedAt = now;
-    options.setStatus?.(EXIT_HINT_KEY, "Press Ctrl+C again to exit");
+    exitHintOn = true;
     render();
-    // 窗口过期（没按第二次）就自动撤掉提示，避免一直挂在 footer。
+    // 窗口过期（没按第二次）就自动撤掉提示。
     clearTimeout(ctrlCTimer);
     ctrlCTimer = setTimeout(() => {
       ctrlCArmedAt = 0;
@@ -440,6 +429,8 @@ export function enhanceVimEditor(
       configurable: true,
       get: () => {
         const label = String(baseGet.call(editor));
+        if (exitHintOn)
+          return `${label.replace(/\s+$/, "")} Ctrl+C again to exit `;
         return opPending
           ? `${label.replace(/\s+$/, "")} ${opPending}_ `
           : label;
@@ -764,9 +755,7 @@ export default function (pi: ExtensionAPI) {
           !(editor.actionHandlers instanceof Map)
         )
           return editor;
-        enhanceVimEditor(editor, tui, {
-          setStatus: (key, text) => ctx.ui.setStatus(key, text),
-        });
+        enhanceVimEditor(editor, tui);
         return editor;
       });
     }, 0);
