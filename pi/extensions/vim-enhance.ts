@@ -63,6 +63,9 @@ type VimEditor = {
   modeLabel: string;
   actionHandlers: Map<string, unknown>;
   onCtrlD?: () => void;
+  // pi 的中断处理器（InteractiveMode 赋给 defaultEditor.onEscape）：流式中 abort 并把
+  // 排队的消息放回输入框，bash 运行中则取消 bash。ctrl+c 首按复用它。
+  onEscape?: () => void;
   handleInput(data: string): void;
   getCursor(): Pos;
   getLines(): string[];
@@ -384,7 +387,9 @@ export function enhanceVimEditor(editor: object, tui: TuiLike): void {
   let opPending = "";
   // Ctrl+C：pi 原生是“第一次清空输入框、500ms 内第二次退出”，而 vim-keys 的
   // normal 模式根本不会把未处理的键转发给 CustomEditor，导致 normal 下按了没反应。
-  // 这里改为任意模式统一处理：第一次只记时并提示（不清空），500ms 内第二次退出。
+  // 这里改为任意模式统一处理：**第一次 = 停止当前会话**（复用 pi 的 onEscape：流式中
+  // abort 且排队消息回到输入框、bash 运行中取消 bash；不清空输入框，空闲时无副作用），
+  // 500ms 内第二次 = 退出 pi。
   let ctrlCArmedAt = 0;
   let ctrlCTimer: ReturnType<typeof setTimeout> | undefined;
   // 退出提示直接拼到编辑器下边框的 modeLabel 上（固定高度，不会顶动视图）。
@@ -409,6 +414,11 @@ export function enhanceVimEditor(editor: object, tui: TuiLike): void {
     }
     ctrlCArmedAt = now;
     exitHintOn = true;
+    // 首按 = 停止当前会话。查找顺序与 CustomEditor 一致（onEscape 优先于 actionHandlers）。
+    const interrupt =
+      vim.onEscape ??
+      (actions.get("app.interrupt") as (() => void) | undefined);
+    if (typeof interrupt === "function") interrupt();
     render();
     // 窗口过期（没按第二次）就自动撤掉提示。
     clearTimeout(ctrlCTimer);

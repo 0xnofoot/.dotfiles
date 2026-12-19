@@ -6,11 +6,14 @@ import { enhanceVimEditor } from "./vim-enhance.ts";
 
 let treeCalls = 0;
 let exits = 0;
+let interrupts = 0;
 Object.defineProperty(Editor.prototype, "modeLabel", {
   configurable: true,
   get(this: any) {
     const engine: VimEngine = this.__engine;
-    return engine ? formatModeLabel(engine.getMode(), engine.getPendingKey() ?? undefined) : " NORMAL ";
+    return engine
+      ? formatModeLabel(engine.getMode(), engine.getPendingKey() ?? undefined)
+      : " NORMAL ";
   },
 });
 
@@ -18,13 +21,27 @@ function fresh(): Editor {
   const tui: any = {
     terminal: { write() {}, rows: 24, columns: 80 },
     requestRender() {},
-    getShowHardwareCursor() { return false },
+    getShowHardwareCursor() {
+      return false;
+    },
   };
   const theme: any = { borderColor: (s: string) => s };
   const ed: any = new Editor(tui, theme);
   ed.focused = true;
-  ed.actionHandlers = new Map<string, unknown>([["app.session.tree", () => { treeCalls++ }]]);
-  ed.onCtrlD = () => { exits++; };
+  ed.actionHandlers = new Map<string, unknown>([
+    [
+      "app.session.tree",
+      () => {
+        treeCalls++;
+      },
+    ],
+  ]);
+  ed.onCtrlD = () => {
+    exits++;
+  };
+  ed.onEscape = () => {
+    interrupts++;
+  };
   const config = new ConfigLoader();
   const engine = new VimEngine({
     editor: ed,
@@ -49,27 +66,43 @@ function fresh(): Editor {
 }
 
 const SPECIAL: Record<string, string> = {
-  "<Esc>": "\x1b", "<BS>": "\x7f", "<Del>": "\x1b[3~", "<CR>": "\r",
+  "<Esc>": "\x1b",
+  "<BS>": "\x7f",
+  "<Del>": "\x1b[3~",
+  "<CR>": "\r",
 };
 
 function type(ed: any, keys: string[]) {
   for (const k of keys) {
-    if (SPECIAL[k]) { ed.handleInput(SPECIAL[k]); continue; }
+    if (SPECIAL[k]) {
+      ed.handleInput(SPECIAL[k]);
+      continue;
+    }
     for (const ch of k) ed.handleInput(ch);
   }
 }
 const text = (ed: any) => ed.getLines().join("\n");
-const pos = (ed: any) => { const c = ed.getCursor(); return `${c.line}:${c.col}` };
+const pos = (ed: any) => {
+  const c = ed.getCursor();
+  return `${c.line}:${c.col}`;
+};
 const mode = (ed: any) => String(ed.modeLabel).trim();
 
-let pass = 0, fail = 0;
+let pass = 0,
+  fail = 0;
 const pending: Promise<void>[] = [];
 function tA(name: string, fn: (ed: any) => Promise<void>) {
   const ed = fresh();
   pending.push(
     fn(ed).then(
-      () => { pass++; console.log(`  ok   ${name}`); },
-      (e: any) => { fail++; console.log(`  FAIL ${name}: ${e?.message}`); },
+      () => {
+        pass++;
+        console.log(`  ok   ${name}`);
+      },
+      (e: any) => {
+        fail++;
+        console.log(`  FAIL ${name}: ${e?.message}`);
+      },
     ),
   );
 }
@@ -87,11 +120,18 @@ function t(name: string, fn: (ed: any) => void) {
   } catch (e: any) {
     fail++;
     console.log(`  FAIL ${name}: ${e?.message}`);
-    try { console.log(`       text=${JSON.stringify(text(ed))} cursor=${pos(ed)} mode=${JSON.stringify(mode(ed))}`); } catch {}
+    try {
+      console.log(
+        `       text=${JSON.stringify(text(ed))} cursor=${pos(ed)} mode=${JSON.stringify(mode(ed))}`,
+      );
+    } catch {}
   }
 }
 function eq(a: unknown, b: unknown, what = "") {
-  if (a !== b) throw new Error(`${what} expected ${JSON.stringify(b)} got ${JSON.stringify(a)}`);
+  if (a !== b)
+    throw new Error(
+      `${what} expected ${JSON.stringify(b)} got ${JSON.stringify(a)}`,
+    );
 }
 
 // ---- autopairs ----
@@ -127,7 +167,9 @@ t("no autopair ( before word char", (ed) => {
 });
 
 // ---- text objects ----
-const parenLine = (ed: any) => { type(ed, ["i", "foo(bar)baz"]); };
+const parenLine = (ed: any) => {
+  type(ed, ["i", "foo(bar)baz"]);
+};
 t("ci( leaves empty pair, insert mode", (ed) => {
   parenLine(ed);
   type(ed, ["<Esc>", "0", "f", "(", "c", "i", "("]);
@@ -291,17 +333,20 @@ t("escape without pending opens tree (existing feature)", (ed) => {
 });
 
 // ---- ctrl+c exit ----
-t("ctrl+c in NORMAL: first press keeps text, second within window exits", (ed) => {
-  exits = 0;
-  type(ed, ["i", "keep me", "<Esc>"]);
-  type(ed, ["\x03"]);
-  eq(text(ed), "keep me", "first ctrl+c must not clear editor");
-  eq(exits, 0, "single ctrl+c must not exit");
-  eq(hintOn(ed), true, "first press shows hint in mode label");
-  type(ed, ["\x03"]);
-  eq(exits, 1, "double ctrl+c must exit");
-  eq(hintOn(ed), false, "second press clears hint");
-});
+t(
+  "ctrl+c in NORMAL: first press keeps text, second within window exits",
+  (ed) => {
+    exits = 0;
+    type(ed, ["i", "keep me", "<Esc>"]);
+    type(ed, ["\x03"]);
+    eq(text(ed), "keep me", "first ctrl+c must not clear editor");
+    eq(exits, 0, "single ctrl+c must not exit");
+    eq(hintOn(ed), true, "first press shows hint in mode label");
+    type(ed, ["\x03"]);
+    eq(exits, 1, "double ctrl+c must exit");
+    eq(hintOn(ed), false, "second press clears hint");
+  },
+);
 t("ctrl+c in INSERT: same arm/exit, no clear", (ed) => {
   exits = 0;
   type(ed, ["i", "draft"]);
@@ -312,6 +357,38 @@ t("ctrl+c in INSERT: same arm/exit, no clear", (ed) => {
   type(ed, ["\x03"]);
   eq(exits, 1);
 });
+t("ctrl+c first press interrupts (pi onEscape), second exits", (ed) => {
+  exits = 0;
+  interrupts = 0;
+  type(ed, ["i", "running", "<Esc>"]);
+  type(ed, ["\x03"]);
+  eq(interrupts, 1, "first ctrl+c must call the interrupt handler");
+  eq(exits, 0, "single press must not exit");
+  eq(text(ed), "running", "interrupt must not clear the editor");
+  type(ed, ["\x03"]);
+  eq(exits, 1, "second press within window exits");
+  eq(interrupts, 1, "exit press must not interrupt again");
+});
+tA("ctrl+c interrupts again after the exit window expires", async (ed) => {
+  // 用局部计数器：tA 在 await 期间后续同步用例会继续跑，全局 exits/interrupts 会被串扰。
+  let localExits = 0;
+  let localInterrupts = 0;
+  ed.onCtrlD = () => {
+    localExits++;
+  };
+  ed.onEscape = () => {
+    localInterrupts++;
+  };
+  // 不先按 <Esc>：INSERT 下的 escape 也会落到 onEscape，会污染计数。
+  type(ed, ["i", "keep"]);
+  type(ed, ["\x03"]);
+  eq(localInterrupts, 1);
+  await new Promise((r) => setTimeout(r, 650));
+  type(ed, ["\x03"]);
+  eq(localInterrupts, 2, "stale window must re-arm and interrupt, not exit");
+  eq(localExits, 0);
+  eq(text(ed), "keep");
+});
 t("ctrl+c cancels pending operator", (ed) => {
   exits = 0;
   type(ed, ["i", "abc", "<Esc>", "d"]);
@@ -320,19 +397,22 @@ t("ctrl+c cancels pending operator", (ed) => {
   type(ed, ["l"]);
   eq(text(ed), "abc", "pending d must be cancelled, l must not delete");
 });
-tA("ctrl+c hint auto-clears after 500ms window (no second press)", async (ed) => {
-  exits = 0;
-  type(ed, ["i", "keep", "<Esc>"]);
-  type(ed, ["\x03"]);
-  eq(hintOn(ed), true, "hint shown after first press");
-  await new Promise((r) => setTimeout(r, 650));
-  eq(hintOn(ed), false, "hint must auto-clear after window");
-  eq(exits, 0, "must not exit without second press");
-  // window expired → next press re-arms, does NOT exit
-  type(ed, ["\x03"]);
-  eq(exits, 0, "press after expiry re-arms, not exit");
-  eq(hintOn(ed), true);
-});
+tA(
+  "ctrl+c hint auto-clears after 500ms window (no second press)",
+  async (ed) => {
+    exits = 0;
+    type(ed, ["i", "keep", "<Esc>"]);
+    type(ed, ["\x03"]);
+    eq(hintOn(ed), true, "hint shown after first press");
+    await new Promise((r) => setTimeout(r, 650));
+    eq(hintOn(ed), false, "hint must auto-clear after window");
+    eq(exits, 0, "must not exit without second press");
+    // window expired → next press re-arms, does NOT exit
+    type(ed, ["\x03"]);
+    eq(exits, 0, "press after expiry re-arms, not exit");
+    eq(hintOn(ed), true);
+  },
+);
 
 // ---- existing behaviour regression ----
 t("H = 3h, . = $", (ed) => {
