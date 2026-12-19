@@ -62,9 +62,14 @@ type Internals = {
 type VimEditor = {
   modeLabel: string;
   actionHandlers: Map<string, unknown>;
+  onCtrlD?: () => void;
   handleInput(data: string): void;
   getCursor(): Pos;
   getLines(): string[];
+};
+
+type EnhanceOptions = {
+  notify?: (message: string, type?: "info" | "warning" | "error") => void;
 };
 
 const cmp = (a: Pos, b: Pos): number => a.line - b.line || a.col - b.col;
@@ -343,7 +348,11 @@ type TuiLike = {
   terminal: { write(data: string): void };
 };
 
-export function enhanceVimEditor(editor: object, tui: TuiLike): void {
+export function enhanceVimEditor(
+  editor: object,
+  tui: TuiLike,
+  options: EnhanceOptions = {},
+): void {
   const vim = editor as unknown as VimEditor;
   const internal = editor as unknown as Internals;
   const actions = vim.actionHandlers;
@@ -379,6 +388,25 @@ export function enhanceVimEditor(editor: object, tui: TuiLike): void {
 
   // --- operator pending 状态（包内 sequencer 之外的独立状态机） ---
   let opPending = "";
+  // Ctrl+C：pi 原生是“第一次清空输入框、500ms 内第二次退出”，而 vim-keys 的
+  // normal 模式根本不会把未处理的键转发给 CustomEditor，导致 normal 下按了没反应。
+  // 这里改为任意模式统一处理：第一次只记时并提示（不清空），500ms 内第二次退出。
+  let ctrlCArmedAt = 0;
+  const onCtrlC = (): void => {
+    const now = Date.now();
+    opPending = "";
+    if (now - ctrlCArmedAt < 500) {
+      ctrlCArmedAt = 0;
+      // CustomEditor.onCtrlD → InteractiveMode.handleCtrlD → shutdown()；
+      // “编辑器为空才退出”只在 CustomEditor.handleInput 分发层检查，这里绕过它。
+      const exit =
+        vim.onCtrlD ?? (actions.get("app.exit") as (() => void) | undefined);
+      if (typeof exit === "function") exit();
+      return;
+    }
+    ctrlCArmedAt = now;
+    options.notify?.("Press Ctrl+C again to exit", "info");
+  };
   // 把 pending chord 追加到包的模式标签上，如 " NORMAL d_ " / " NORMAL ci_ "。
   const labelDesc = Object.getOwnPropertyDescriptor(
     Object.getPrototypeOf(editor),
@@ -573,6 +601,11 @@ export function enhanceVimEditor(editor: object, tui: TuiLike): void {
     const mode = String(vim.modeLabel).trim().split(/\s/)[0];
     const shape = encodeCursor(mode);
     if (shape) tuiWrite(shape);
+    if (matchesKey(data, "ctrl+c")) {
+      onCtrlC();
+      render();
+      return;
+    }
     if (mode !== "NORMAL" && opPending) opPending = "";
     // Pending chords render as "NORMAL d_"; let Vim cancel those first.
     if (mode === "NORMAL" && matchesKey(data, "escape")) {
@@ -709,7 +742,9 @@ export default function (pi: ExtensionAPI) {
           !(editor.actionHandlers instanceof Map)
         )
           return editor;
-        enhanceVimEditor(editor, tui);
+        enhanceVimEditor(editor, tui, {
+          notify: (message, type) => ctx.ui.notify(message, type),
+        });
         return editor;
       });
     }, 0);

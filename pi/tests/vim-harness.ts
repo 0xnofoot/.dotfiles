@@ -5,6 +5,7 @@ import { formatModeLabel } from "./node_modules/@0xkahi/pi-vim-keys/src/utils/vi
 import { enhanceVimEditor } from "./vim-enhance.ts";
 
 let treeCalls = 0;
+let exits = 0;
 Object.defineProperty(Editor.prototype, "modeLabel", {
   configurable: true,
   get(this: any) {
@@ -23,6 +24,7 @@ function fresh(): Editor {
   const ed: any = new Editor(tui, theme);
   ed.focused = true;
   ed.actionHandlers = new Map<string, unknown>([["app.session.tree", () => { treeCalls++ }]]);
+  ed.onCtrlD = () => { exits++; };
   const config = new ConfigLoader();
   const engine = new VimEngine({
     editor: ed,
@@ -271,6 +273,35 @@ t("pending label renders like package chords", (ed) => {
 t("escape without pending opens tree (existing feature)", (ed) => {
   type(ed, ["<Esc>"]);
   eq(treeCalls, 1);
+});
+
+// ---- ctrl+c exit ----
+t("ctrl+c in NORMAL: first press keeps text, second within window exits", (ed) => {
+  exits = 0;
+  type(ed, ["i", "keep me", "<Esc>"]);
+  type(ed, ["\x03"]);
+  eq(text(ed), "keep me", "first ctrl+c must not clear editor");
+  eq(exits, 0, "single ctrl+c must not exit");
+  type(ed, ["\x03"]);
+  eq(exits, 1, "double ctrl+c must exit");
+});
+t("ctrl+c in INSERT: same arm/exit, no clear", (ed) => {
+  exits = 0;
+  type(ed, ["i", "draft"]);
+  type(ed, ["\x03"]);
+  eq(text(ed), "draft");
+  eq(mode(ed), "INSERT");
+  eq(exits, 0);
+  type(ed, ["\x03"]);
+  eq(exits, 1);
+});
+t("ctrl+c cancels pending operator", (ed) => {
+  exits = 0;
+  type(ed, ["i", "abc", "<Esc>", "d"]);
+  type(ed, ["\x03"]);
+  eq(mode(ed), "NORMAL");
+  type(ed, ["l"]);
+  eq(text(ed), "abc", "pending d must be cancelled, l must not delete");
 });
 
 // ---- existing behaviour regression ----
