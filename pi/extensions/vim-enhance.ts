@@ -69,7 +69,9 @@ type VimEditor = {
 };
 
 type EnhanceOptions = {
-  notify?: (message: string, type?: "info" | "warning" | "error") => void;
+  // 用 footer status（可被 undefined 清除）而非 notify：notify(info) 会往聊天
+  // 记录追加一行永久 dim 文本，提示不会消失。
+  setStatus?: (key: string, text: string | undefined) => void;
 };
 
 const cmp = (a: Pos, b: Pos): number => a.line - b.line || a.col - b.col;
@@ -392,11 +394,21 @@ export function enhanceVimEditor(
   // normal 模式根本不会把未处理的键转发给 CustomEditor，导致 normal 下按了没反应。
   // 这里改为任意模式统一处理：第一次只记时并提示（不清空），500ms 内第二次退出。
   let ctrlCArmedAt = 0;
+  let ctrlCTimer: ReturnType<typeof setTimeout> | undefined;
+  const EXIT_HINT_KEY = "vim-enhance.exit-hint";
+  const clearExitHint = (): void => {
+    clearTimeout(ctrlCTimer);
+    ctrlCTimer = undefined;
+    try {
+      options.setStatus?.(EXIT_HINT_KEY, undefined);
+    } catch {}
+  };
   const onCtrlC = (): void => {
     const now = Date.now();
     opPending = "";
     if (now - ctrlCArmedAt < 500) {
       ctrlCArmedAt = 0;
+      clearExitHint();
       // CustomEditor.onCtrlD → InteractiveMode.handleCtrlD → shutdown()；
       // “编辑器为空才退出”只在 CustomEditor.handleInput 分发层检查，这里绕过它。
       const exit =
@@ -405,7 +417,17 @@ export function enhanceVimEditor(
       return;
     }
     ctrlCArmedAt = now;
-    options.notify?.("Press Ctrl+C again to exit", "info");
+    options.setStatus?.(EXIT_HINT_KEY, "Press Ctrl+C again to exit");
+    render();
+    // 窗口过期（没按第二次）就自动撤掉提示，避免一直挂在 footer。
+    clearTimeout(ctrlCTimer);
+    ctrlCTimer = setTimeout(() => {
+      ctrlCArmedAt = 0;
+      clearExitHint();
+      try {
+        render();
+      } catch {}
+    }, 500);
   };
   // 把 pending chord 追加到包的模式标签上，如 " NORMAL d_ " / " NORMAL ci_ "。
   const labelDesc = Object.getOwnPropertyDescriptor(
@@ -743,7 +765,7 @@ export default function (pi: ExtensionAPI) {
         )
           return editor;
         enhanceVimEditor(editor, tui, {
-          notify: (message, type) => ctx.ui.notify(message, type),
+          setStatus: (key, text) => ctx.ui.setStatus(key, text),
         });
         return editor;
       });
