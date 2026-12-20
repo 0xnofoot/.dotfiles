@@ -1,11 +1,13 @@
 #!/bin/bash
 set -e
 : "${DOTFILES_DIR:?must be set by install.sh}"
-# 链接全局规则、模型、全局设置、快捷键和 Vim 插件配置，保留 Pi 的其余数据。
+# 链接全局规则、模型、全局设置、快捷键、Vim 插件配置和子代理 profile，保留 Pi 的其余数据。
+# agents 下逐文件链接（不链整目录）：pi-subagents 会往 ~/.pi/agent/agents/ 写用户新建的 profile，
+# 链目录会把它们挡在仓库里。
 
 PI_DST="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
 mkdir -p "$PI_DST"
-for name in AGENTS.md models.json settings.json keybindings.json extensions/pi-vim-keys/config.json extensions/vim-enhance.ts; do
+for name in AGENTS.md models.json settings.json keybindings.json extensions/pi-vim-keys/config.json extensions/vim-enhance.ts agents/claude-env.md agents/claude-env-writer.md; do
     src="$DOTFILES_DIR/pi/$name"
     dst="$PI_DST/$name"
     [[ -f "$src" ]] || { printf '找不到 Pi 配置文件：%s\n' "$src" >&2; exit 1; }

@@ -329,3 +329,27 @@ Pi 默认会把流式中插入的消息当成新任务，容易丢掉原任务�
 
 - 用 `alt+enter` 排队（见 4.1），原任务跑完再处理新消息；
 - 或直接插话，但写明"做完这个继续原来的"。全局规则 `pi/AGENTS.md` 已要求模型把插话视为**追加**而非替换。
+
+### 4.6 让 pi 使唤 Claude Code / Codex
+
+`pi-subagents` 包提供子代理，直接点名 profile 即可（不用记命令）：
+
+| profile | 谁 | 权限 | 环境 |
+|---|---|---|---|
+| `claude-env` | Claude Code CLI | 只读，无工具 | ✅ 完整继承 shell env |
+| `claude-env-writer` | Claude Code CLI | `acceptEdits`，Read/Write/Edit/Glob/Grep（无 Bash） | ✅ 完整继承 shell env |
+| `claude-code` / `claude-code-writer` | 同上（包内置） | 同上 | ⚠️ env 白名单，模型名会被剥掉 |
+| `codex-exec` / `codex-exec-writer` | Codex CLI | 只读 / 可写 | 需本机 Codex 已登录 |
+
+用法示例：
+
+```
+用 claude-env-writer 修 src/foo.ts 的 xxx，只让它改这一个文件
+用 claude-env 分析这段代码：……
+用 claude-code-writer with model group/fusion:high 重构 xxx
+```
+
+- **优先用 `claude-env*`**（本仓库 `pi/agents/` 自带）：它们完整继承 `zsh/local.zsh` 导出的 `ANTHROPIC_MODEL`、`CLAUDE_CODE_MAX_CONTEXT_TOKENS` 等，所以模型、500k 窗口都跟你日常 `claude` 一致，不必每次传 model。包内置的 `claude-code*` 只透传 env 白名单（凭据在内、模型名不在内），不显式传 model 就会退回 Claude 内置默认模型而被网关拒。
+- 子代理都是**异步**的：Pi 先返回、跑完自动唤醒它汇报。`/subagents-fleet` 看全部、运行中按 `ctrl+o` 看实时细节，`/subagents-stop` 停、resume 续跑。
+- `claude-env*` 走通用 runner，结果是 best-effort：**父会话必须自己复核 diff**（内置 adapter 才有 JSONL 结算与 limits）。
+- 你的 `claude` 目前经 `ANTHROPIC_BASE_URL` 接 magpie，本机没有 Anthropic 登录；要真用 Claude 订阅得先在 `claude` 里登录。网关只认 `group/fusion`，`fusion-lite`/`fusion-ultra` 走这条路会被判 unrecognized_model。
