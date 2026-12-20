@@ -3,21 +3,37 @@
   "doubleEscapeAction": "tree",
   "defaultProvider": "magpie",
   "defaultModel": "group/fusion",
-  "enabledModels": [
-    "magpie/**"
-  ],
+  "enabledModels": ["magpie/**"],
   "hideThinkingBlock": true,
   "showHardwareCursor": true,
   "compaction": {
     "keepRecentTokens": 20000,
     "modelOverrides": {
-      "magpie/group/fusion": { "reserveTokens": 100000 },
-      "magpie/group/fusion-lite": { "reserveTokens": 100000 },
-      "magpie/group/fusion-pro": { "reserveTokens": 100000 },
-      "magpie/group/fusion-ultra": { "reserveTokens": 100000 }
+      "magpie/group/fusion": {
+        "reserveTokens": 100000
+      },
+      "magpie/group/fusion-lite": {
+        "reserveTokens": 100000
+      },
+      "magpie/group/fusion-pro": {
+        "reserveTokens": 100000
+      },
+      "magpie/group/fusion-ultra": {
+        "reserveTokens": 100000
+      }
     }
   },
   "packages": [
-    "npm:@0xkahi/pi-vim-keys@2.1.2"
-  ]
+    "npm:@0xkahi/pi-vim-keys@2.1.2",
+    "npm:pi-subagents",
+    "npm:pi-btw",
+    "npm:@narumitw/pi-plan-mode",
+    "npm:@juicesharp/rpiv-ask-user-question",
+    "npm:@juicesharp/rpiv-todo",
+    "npm:@ff-labs/pi-fff"
+  ],
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
+    "{\"source\":\"npm:@narumitw/pi-plan-mode\",\"scope\":\"user\"}": "0.67.0"
+  }
 }
