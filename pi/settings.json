@@ -3,7 +3,9 @@
   "doubleEscapeAction": "tree",
   "defaultProvider": "magpie",
   "defaultModel": "group/fusion",
-  "enabledModels": ["magpie/**"],
+  "enabledModels": [
+    "magpie/**"
+  ],
   "hideThinkingBlock": true,
   "showHardwareCursor": true,
   "compaction": {
@@ -34,8 +36,8 @@
     "npm:@narumitw/pi-statusline"
   ],
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
-    "{\"source\":\"npm:@narumitw/pi-plan-mode\",\"scope\":\"user\"}": "0.67.0",
-    "{\"source\":\"npm:@narumitw/pi-statusline\",\"scope\":\"user\"}": "0.51.10"
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.91.0",
+    "{\"source\":\"npm:@narumitw/pi-plan-mode\",\"scope\":\"user\"}": "0.67.1",
+    "{\"source\":\"npm:@narumitw/pi-statusline\",\"scope\":\"user\"}": "0.51.11"
   }
 }

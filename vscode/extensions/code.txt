@@ -32,4 +32,3 @@ leetcode.vscode-leetcode
 # 工具
 adpyke.codesnap
 humao.rest-client
-tomoki1207.pdf
