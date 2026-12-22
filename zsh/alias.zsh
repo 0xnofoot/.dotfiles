@@ -4,10 +4,12 @@
 
 alias x='exit'
 
-alias ls='eza --icons'
-alias la='eza -a --icons'
-alias ll='eza -al --icons'
-alias lg='eza -al --icons --git'
+# eza 0.23+ 的 --icons 变成可选值参数（--icons [<WHEN>]），裸写会把后面的路径参数
+# 吃掉报 invalid value，必须显式赋值 --icons=auto（等价旧版默认行为）
+alias ls='eza --icons=auto'
+alias la='eza -a --icons=auto'
+alias ll='eza -al --icons=auto'
+alias lg='eza -al --icons=auto --git'
 
 alias cd='z'
 alias cdi='zi'
