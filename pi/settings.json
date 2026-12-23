@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.10.0",
+  "lastChangelogVersion": "1.11.0",
   "doubleEscapeAction": "tree",
   "defaultProvider": "magpie",
   "defaultModel": "group/fusion",
@@ -37,7 +37,7 @@
   ],
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.91.0",
-    "{\"source\":\"npm:@narumitw/pi-plan-mode\",\"scope\":\"user\"}": "0.67.1",
+    "{\"source\":\"npm:@narumitw/pi-plan-mode\",\"scope\":\"user\"}": "0.68.0",
     "{\"source\":\"npm:@narumitw/pi-statusline\",\"scope\":\"user\"}": "0.51.11"
   }
 }

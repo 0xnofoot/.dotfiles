@@ -54,6 +54,35 @@ if [[ -z "$HOMEBREW_PREFIX" ]]; then
     fi
 fi
 
+# ------------------
+# fpath 自愈 — 丢弃继承来的 FPATH 快照
+# ------------------
+# zsh 启动时若环境里已有 FPATH，就不再用编译期默认 fpath，而是直接拿它当 fpath，
+# 并且后续对 fpath 的改动会持续回写并导出给子进程。于是嵌套 zsh / tmux server /
+# 从旧 shell 里起的任何进程都带着一份"fpath 快照"，brew upgrade zsh 之后快照里的
+# Cellar/zsh/<旧版本>/share/zsh/functions 已被删除，compinit / add-zsh-hook /
+# is-at-least / _main_complete 等内置函数全部找不到（报
+# "function definition file not found"，补全整体失效）。
+# 本配置从不导出 FPATH，所以继承到的值一律视为陈旧快照：取消导出，fpath 回到
+# 当前 zsh 二进制的编译期默认值（随版本自动跟随），继承值里仍然存在的用户目录
+# （zim 模块、kitty 补全、fzf-tab 等）按原顺序保留在前面。
+# 放在 Homebrew PATH 之后：保证 `zsh` 解析到实际运行的 brew zsh（5.9.3），
+# 而不是系统 /bin/zsh，默认 fpath 指向的函数库才与当前二进制匹配。
+_zsh_fix_fpath() {
+    [[ ${(t)FPATH} == *export* ]] || return
+    local -a inherited=("${(@)fpath}")
+    local -a clean=("${(@f)$(env -u FPATH "${commands[zsh]:-zsh}" -f -c 'print -rl -- $fpath' 2>/dev/null)}")
+    (( ${#clean} )) || return
+    local extra=() d
+    for d in "${inherited[@]}"; do
+        [[ -d $d ]] && (( ! ${clean[(Ie)$d]} )) && extra+=("$d")
+    done
+    fpath=("${extra[@]}" "${clean[@]}")
+    typeset +x FPATH
+}
+_zsh_fix_fpath
+unfunction _zsh_fix_fpath
+
 # path
 export PATH=$PATH:$HOME/.local/bin
 
